@@ -1,11 +1,321 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>for my Love, Kido</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    background: #e8e5f0;
+    font-family: sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    touch-action: none;
+}
+
+.game {
+    width: 900px;
+    max-width: 100%;
+    height: 450px;
+    background: linear-gradient(#d8eaff, #fff0e8);
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.ground {
+    position: absolute;
+    bottom: 0;
+    height: 80px;
+    width: 100%;
+    background: #a7ce9a;
+}
+
+.character {
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    bottom: 75px;
+    background-repeat: no-repeat;
+}
+
+/* GIRL */
+
+#girl {
+    left: 200px;
+    background-image: url("images/girl_idle.png");
+    background-size: 160px 160px;
+}
+
+#girl.walk {
+    background-image: url("images/girl_walk.png");
+    background-size: 640px 160px;
+    animation: walking 0.48s steps(4) infinite;
+}
+
+@keyframes walking {
+    from { background-position: 0 0; }
+    to { background-position: -640px 0; }
+}
+
+/* BOY */
+
+#boy {
+    left: 700px;
+    background-image: url("images/boy_emotions.png");
+    background-size: 1120px 160px;
+    background-position: 0 0;
+}
+
+/* -------------------------
+   TOUCH CONTROLS
+   ------------------------- */
+
+.controls {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px;
+    pointer-events: none; /* تا فقط دکمه‌ها لمس بشن */
+    z-index: 10;
+}
+
+.ctrl-btn {
+    pointer-events: auto;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.75);
+    color: #444;
+    font-size: 32px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    transition: transform 0.08s, background 0.15s;
+    touch-action: none;
+}
+
+.ctrl-btn:active,
+.ctrl-btn.pressed {
+    background: rgba(255, 255, 255, 1);
+    transform: scale(0.92);
+}
+
+/* روی صفحه‌های بزرگ‌تر دکمه‌ها کمی کوچک‌تر و کم‌رنگ‌تر */
+@media (min-width: 700px) {
+    .ctrl-btn {
+        width: 60px;
+        height: 60px;
+        font-size: 26px;
+        opacity: 0.7;
+    }
+}
+</style>
 </head>
+
 <body>
-    <h2 style="color: white;">hello</h2>
+
+<div class="game">
+
+    <div class="ground"></div>
+
+    <div id="girl" class="character"></div>
+
+    <div id="boy" class="character"></div>
+
+    <!-- دکمه‌های لمسی -->
+    <div class="controls">
+        <button id="btnRight" class="ctrl-btn" aria-label="راست">▶</button>
+        <button id="btnLeft"  class="ctrl-btn" aria-label="چپ">◀</button>
+    </div>
+
+</div>
+
+<script>
+
+// -------------------------
+// CHARACTER SETTINGS
+// -------------------------
+
+const girl = document.getElementById("girl");
+const boy = document.getElementById("boy");
+
+let girlX = 200;
+
+const boyX = 700;
+const speed = 4;
+
+let direction = 0;
+
+// -------------------------
+// BOY EMOTIONS
+// -------------------------
+
+const EMOTION = {
+    VERY_HAPPY: 0,
+    HAPPY: 1,
+    SMILE: 2,
+    SAD: 3,
+    LIGHT_CRY: 4,
+    CRY: 5,
+    KNEELING_CRY: 6
+};
+
+let currentEmotion = -1;
+
+function setEmotion(level) {
+
+    if (level === currentEmotion) return;
+
+    currentEmotion = level;
+
+    boy.style.backgroundPosition =
+        `${-level * 160}px 0`;
+}
+
+// Initial emotion
+setEmotion(EMOTION.SMILE);
+
+// -------------------------
+// INPUT (KEYBOARD + TOUCH)
+// -------------------------
+
+const keys = {
+    left: false,
+    right: false
+};
+
+// --- صفحه‌کلید ---
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") {
+        keys.right = true;
+        e.preventDefault();
+    }
+    if (e.key === "ArrowLeft") {
+        keys.left = true;
+        e.preventDefault();
+    }
+});
+
+document.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowRight") keys.right = false;
+    if (e.key === "ArrowLeft")  keys.left  = false;
+});
+
+// --- دکمه‌های لمسی ---
+const btnLeft  = document.getElementById("btnLeft");
+const btnRight = document.getElementById("btnRight");
+
+function bindHoldButton(btn, key) {
+    const press = (e) => {
+        e.preventDefault();
+        keys[key] = true;
+        btn.classList.add("pressed");
+    };
+    const release = (e) => {
+        if (e) e.preventDefault();
+        keys[key] = false;
+        btn.classList.remove("pressed");
+    };
+
+    // pointerdown هم موس و هم لمس را پوشش می‌دهد
+    btn.addEventListener("pointerdown", press);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+
+    // جلوگیری از منوی راست‌کلیک روی موبایل (long press)
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+bindHoldButton(btnLeft,  "left");
+bindHoldButton(btnRight, "right");
+
+// -------------------------
+// GAME LOOP
+// -------------------------
+
+function update() {
+
+    direction = 0;
+
+    if (keys.right) direction = 1;
+    if (keys.left)  direction = -1;
+
+    if (direction !== 0) {
+
+        girlX += direction * speed;
+
+        // Screen boundaries
+        girlX = Math.max(0, Math.min(740, girlX));
+
+        // Walking animation
+        girl.classList.add("walk");
+
+        // Facing direction
+        girl.style.transform =
+            direction === -1
+            ? "scaleX(-1)"
+            : "scaleX(1)";
+
+        // Distance
+        const distance = boyX - girlX;
+
+        // APPROACHING
+        if (direction === 1) {
+            if (distance > 400) {
+                setEmotion(EMOTION.SMILE);
+            } else if (distance > 300) {
+                setEmotion(EMOTION.HAPPY);
+            } else {
+                setEmotion(EMOTION.VERY_HAPPY);
+            }
+        }
+
+        // MOVING AWAY
+        if (direction === -1) {
+            if (distance < 200) {
+                setEmotion(EMOTION.SAD);
+            } else if (distance < 350) {
+                setEmotion(EMOTION.LIGHT_CRY);
+            } else if (distance < 500) {
+                setEmotion(EMOTION.CRY);
+            } else {
+                setEmotion(EMOTION.KNEELING_CRY);
+            }
+        }
+
+    } else {
+        // Stop walking
+        girl.classList.remove("walk");
+    }
+
+    girl.style.left = girlX + "px";
+
+    requestAnimationFrame(update);
+}
+
+update();
+
+</script>
+
 </body>
 </html>
