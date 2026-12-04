@@ -2,8 +2,8 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>for my Love, Kido</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>My Little Game</title>
 
 <style>
 * {
@@ -15,21 +15,31 @@ body {
     margin: 0;
     background: #e8e5f0;
     font-family: sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+}
+
+/* ===== پوشش کل صفحه ===== */
+.stage {
+    position: fixed;
+    inset: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    touch-action: none;
 }
 
+/* ===== بازی با ابعاد اصلی خودش ===== */
 .game {
     width: 900px;
-    max-width: 100%;
     height: 450px;
     background: linear-gradient(#d8eaff, #fff0e8);
     position: relative;
     overflow: hidden;
     border-radius: 12px;
+    transform-origin: center center;
+    /* scale توسط JS تنظیم می‌شود */
 }
 
 .ground {
@@ -76,19 +86,17 @@ body {
     background-position: 0 0;
 }
 
-/* -------------------------
-   TOUCH CONTROLS
-   ------------------------- */
+/* ===== دکمه‌های لمسی ===== */
 
 .controls {
-    position: absolute;
-    bottom: 12px;
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
     left: 0;
     right: 0;
     display: flex;
     justify-content: space-between;
-    padding: 0 16px;
-    pointer-events: none; /* تا فقط دکمه‌ها لمس بشن */
+    padding: 0 24px;
+    pointer-events: none;
     z-index: 10;
 }
 
@@ -98,58 +106,62 @@ body {
     height: 70px;
     border-radius: 50%;
     border: none;
-    background: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.85);
     color: #444;
     font-size: 32px;
     font-weight: bold;
     display: flex;
     justify-content: center;
     align-items: center;
-    cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     box-shadow: 0 3px 8px rgba(0,0,0,0.2);
-    transition: transform 0.08s, background 0.15s;
     touch-action: none;
 }
 
-.ctrl-btn:active,
 .ctrl-btn.pressed {
-    background: rgba(255, 255, 255, 1);
+    background: #fff;
     transform: scale(0.92);
-}
-
-/* روی صفحه‌های بزرگ‌تر دکمه‌ها کمی کوچک‌تر و کم‌رنگ‌تر */
-@media (min-width: 700px) {
-    .ctrl-btn {
-        width: 60px;
-        height: 60px;
-        font-size: 26px;
-        opacity: 0.7;
-    }
 }
 </style>
 </head>
 
 <body>
 
-<div class="game">
-
-    <div class="ground"></div>
-
-    <div id="girl" class="character"></div>
-
-    <div id="boy" class="character"></div>
-
-    <!-- دکمه‌های لمسی -->
-    <div class="controls">
-        <button id="btnRight" class="ctrl-btn" aria-label="راست">▶</button>
-        <button id="btnLeft"  class="ctrl-btn" aria-label="چپ">◀</button>
+<div class="stage">
+    <div class="game">
+        <div class="ground"></div>
+        <div id="girl" class="character"></div>
+        <div id="boy" class="character"></div>
     </div>
+</div>
 
+<div class="controls">
+    <button id="btnRight" class="ctrl-btn" aria-label="راست">▶</button>
+    <button id="btnLeft"  class="ctrl-btn" aria-label="چپ">◀</button>
 </div>
 
 <script>
+
+// -------------------------
+// SCALE GAME TO FIT SCREEN
+// -------------------------
+
+const game = document.querySelector(".game");
+const GAME_W = 900;
+const GAME_H = 450;
+
+function fitGame() {
+    const scale = Math.min(
+        window.innerWidth  / GAME_W,
+        window.innerHeight / GAME_H
+    );
+    game.style.transform = `scale(${scale})`;
+}
+
+fitGame();
+window.addEventListener("resize", fitGame);
+window.addEventListener("orientationchange", fitGame);
 
 // -------------------------
 // CHARACTER SETTINGS
@@ -195,7 +207,7 @@ function setEmotion(level) {
 setEmotion(EMOTION.SMILE);
 
 // -------------------------
-// INPUT (KEYBOARD + TOUCH)
+// KEYBOARD
 // -------------------------
 
 const keys = {
@@ -203,24 +215,36 @@ const keys = {
     right: false
 };
 
-// --- صفحه‌کلید ---
 document.addEventListener("keydown", (e) => {
+
     if (e.key === "ArrowRight") {
         keys.right = true;
         e.preventDefault();
     }
+
     if (e.key === "ArrowLeft") {
         keys.left = true;
         e.preventDefault();
     }
+
 });
 
 document.addEventListener("keyup", (e) => {
-    if (e.key === "ArrowRight") keys.right = false;
-    if (e.key === "ArrowLeft")  keys.left  = false;
+
+    if (e.key === "ArrowRight") {
+        keys.right = false;
+    }
+
+    if (e.key === "ArrowLeft") {
+        keys.left = false;
+    }
+
 });
 
-// --- دکمه‌های لمسی ---
+// -------------------------
+// TOUCH BUTTONS
+// -------------------------
+
 const btnLeft  = document.getElementById("btnLeft");
 const btnRight = document.getElementById("btnRight");
 
@@ -236,13 +260,10 @@ function bindHoldButton(btn, key) {
         btn.classList.remove("pressed");
     };
 
-    // pointerdown هم موس و هم لمس را پوشش می‌دهد
     btn.addEventListener("pointerdown", press);
     btn.addEventListener("pointerup", release);
     btn.addEventListener("pointerleave", release);
     btn.addEventListener("pointercancel", release);
-
-    // جلوگیری از منوی راست‌کلیک روی موبایل (long press)
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
@@ -258,7 +279,7 @@ function update() {
     direction = 0;
 
     if (keys.right) direction = 1;
-    if (keys.left)  direction = -1;
+    if (keys.left) direction = -1;
 
     if (direction !== 0) {
 
@@ -281,31 +302,42 @@ function update() {
 
         // APPROACHING
         if (direction === 1) {
+
             if (distance > 400) {
                 setEmotion(EMOTION.SMILE);
-            } else if (distance > 300) {
+            }
+            else if (distance > 300) {
                 setEmotion(EMOTION.HAPPY);
-            } else {
+            }
+            else {
                 setEmotion(EMOTION.VERY_HAPPY);
             }
+
         }
 
         // MOVING AWAY
         if (direction === -1) {
+
             if (distance < 200) {
                 setEmotion(EMOTION.SAD);
-            } else if (distance < 350) {
+            }
+            else if (distance < 350) {
                 setEmotion(EMOTION.LIGHT_CRY);
-            } else if (distance < 500) {
+            }
+            else if (distance < 500) {
                 setEmotion(EMOTION.CRY);
-            } else {
+            }
+            else {
                 setEmotion(EMOTION.KNEELING_CRY);
             }
+
         }
 
     } else {
+
         // Stop walking
         girl.classList.remove("walk");
+
     }
 
     girl.style.left = girlX + "px";
