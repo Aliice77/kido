@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>My Little Game</title>
 
 <style>
@@ -11,35 +11,39 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-body {
+html, body {
     margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
     background: #e8e5f0;
     font-family: sans-serif;
-    min-height: 100vh;
-    overflow: hidden;
     touch-action: none;
     overscroll-behavior: none;
 }
 
-/* ===== پوشش کل صفحه ===== */
+/* ===== صحنه: کل صفحه ===== */
 .stage {
     position: fixed;
     inset: 0;
     display: flex;
     justify-content: center;
     align-items: center;
+    background: #e8e5f0;
 }
 
-/* ===== بازی با ابعاد اصلی خودش ===== */
+/* ===== کادر بازی: دقیقاً 900×450 ===== */
 .game {
     width: 900px;
     height: 450px;
+    flex: 0 0 auto;
     background: linear-gradient(#d8eaff, #fff0e8);
     position: relative;
     overflow: hidden;
     border-radius: 12px;
     transform-origin: center center;
-    /* scale توسط JS تنظیم می‌شود */
+    /* scale با JS تنظیم می‌شود */
 }
 
 .ground {
@@ -58,7 +62,7 @@ body {
     background-repeat: no-repeat;
 }
 
-/* GIRL */
+/* GIRL — دقیقاً مثل کد اصلی خودت */
 
 #girl {
     left: 200px;
@@ -77,7 +81,7 @@ body {
     to { background-position: -640px 0; }
 }
 
-/* BOY */
+/* BOY — دقیقاً مثل کد اصلی خودت */
 
 #boy {
     left: 700px;
@@ -86,7 +90,7 @@ body {
     background-position: 0 0;
 }
 
-/* ===== دکمه‌های لمسی ===== */
+/* ===== دکمه‌ها ===== */
 
 .controls {
     position: fixed;
@@ -129,7 +133,7 @@ body {
 <body>
 
 <div class="stage">
-    <div class="game">
+    <div class="game" id="game">
         <div class="ground"></div>
         <div id="girl" class="character"></div>
         <div id="boy" class="character"></div>
@@ -144,10 +148,10 @@ body {
 <script>
 
 // -------------------------
-// SCALE GAME TO FIT SCREEN
+// FIT: فقط مقیاس کادر (منطق بازی دست نمی‌خوره)
 // -------------------------
 
-const game = document.querySelector(".game");
+const game = document.getElementById("game");
 const GAME_W = 900;
 const GAME_H = 450;
 
@@ -164,11 +168,11 @@ window.addEventListener("resize", fitGame);
 window.addEventListener("orientationchange", fitGame);
 
 // -------------------------
-// CHARACTER SETTINGS
+// CHARACTER SETTINGS — عین کد اصلی خودت
 // -------------------------
 
 const girl = document.getElementById("girl");
-const boy = document.getElementById("boy");
+const boy  = document.getElementById("boy");
 
 let girlX = 200;
 
@@ -178,7 +182,7 @@ const speed = 4;
 let direction = 0;
 
 // -------------------------
-// BOY EMOTIONS
+// BOY EMOTIONS — عین کد اصلی خودت
 // -------------------------
 
 const EMOTION = {
@@ -194,51 +198,34 @@ const EMOTION = {
 let currentEmotion = -1;
 
 function setEmotion(level) {
-
     if (level === currentEmotion) return;
-
     currentEmotion = level;
-
-    boy.style.backgroundPosition =
-        `${-level * 160}px 0`;
+    boy.style.backgroundPosition = `${-level * 160}px 0`;
 }
 
-// Initial emotion
 setEmotion(EMOTION.SMILE);
+
+// -------------------------
+// PRELOAD
+// -------------------------
+
+["images/girl_idle.png", "images/girl_walk.png", "images/boy_emotions.png"]
+    .forEach(src => { const img = new Image(); img.src = src; });
 
 // -------------------------
 // KEYBOARD
 // -------------------------
 
-const keys = {
-    left: false,
-    right: false
-};
+const keys = { left: false, right: false };
 
 document.addEventListener("keydown", (e) => {
-
-    if (e.key === "ArrowRight") {
-        keys.right = true;
-        e.preventDefault();
-    }
-
-    if (e.key === "ArrowLeft") {
-        keys.left = true;
-        e.preventDefault();
-    }
-
+    if (e.key === "ArrowRight") { keys.right = true; e.preventDefault(); }
+    if (e.key === "ArrowLeft")  { keys.left  = true; e.preventDefault(); }
 });
 
 document.addEventListener("keyup", (e) => {
-
-    if (e.key === "ArrowRight") {
-        keys.right = false;
-    }
-
-    if (e.key === "ArrowLeft") {
-        keys.left = false;
-    }
-
+    if (e.key === "ArrowRight") keys.right = false;
+    if (e.key === "ArrowLeft")  keys.left  = false;
 });
 
 // -------------------------
@@ -271,7 +258,7 @@ bindHoldButton(btnLeft,  "left");
 bindHoldButton(btnRight, "right");
 
 // -------------------------
-// GAME LOOP
+// GAME LOOP — عین کد اصلی خودت
 // -------------------------
 
 function update() {
@@ -285,24 +272,16 @@ function update() {
 
         girlX += direction * speed;
 
-        // Screen boundaries
         girlX = Math.max(0, Math.min(740, girlX));
 
-        // Walking animation
         girl.classList.add("walk");
 
-        // Facing direction
         girl.style.transform =
-            direction === -1
-            ? "scaleX(-1)"
-            : "scaleX(1)";
+            direction === -1 ? "scaleX(-1)" : "scaleX(1)";
 
-        // Distance
         const distance = boyX - girlX;
 
-        // APPROACHING
         if (direction === 1) {
-
             if (distance > 400) {
                 setEmotion(EMOTION.SMILE);
             }
@@ -312,12 +291,9 @@ function update() {
             else {
                 setEmotion(EMOTION.VERY_HAPPY);
             }
-
         }
 
-        // MOVING AWAY
         if (direction === -1) {
-
             if (distance < 200) {
                 setEmotion(EMOTION.SAD);
             }
@@ -330,14 +306,10 @@ function update() {
             else {
                 setEmotion(EMOTION.KNEELING_CRY);
             }
-
         }
 
     } else {
-
-        // Stop walking
         girl.classList.remove("walk");
-
     }
 
     girl.style.left = girlX + "px";
